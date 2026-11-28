@@ -4,6 +4,8 @@ import json
 import os
 import base64
 import subprocess
+import wave
+import array
 
 import websockets
 
@@ -14,8 +16,11 @@ URL = f"wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.
 def speech():
     """Returns 16 kHz mono PCM16 of an English sentence followed by silence."""
     subprocess.run(["espeak-ng", "-v", "en-us", "-w", "/tmp/s.wav", "Good morning. Where is the nearest train station? I would like to buy a ticket to the city centre."], check=True)
-    subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", "/tmp/s.wav", "-ar", "16000", "-ac", "1", "-f", "s16le", "/tmp/s.pcm"], check=True)
-    return open("/tmp/s.pcm", "rb").read() + bytes(16000 * 2 * 3)
+    with wave.open("/tmp/s.wav") as w:
+        rate = w.getframerate()
+        src = array.array("h", w.readframes(w.getnframes()))
+    out = array.array("h", (src[int(i * rate / 16000)] for i in range(int(len(src) * 16000 / rate))))
+    return out.tobytes() + bytes(16000 * 2 * 3)
 
 
 async def run(model, target, echo):

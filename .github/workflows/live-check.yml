@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: pip install websockets==13.1 && sudo apt-get install -y -qq espeak-ng ffmpeg >/dev/null
+      - run: pip install websockets==13.1 && sudo apt-get update -qq && sudo apt-get install -y -qq espeak-ng >/dev/null
       - name: Open a Live session with GEMINI_API_KEY
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
