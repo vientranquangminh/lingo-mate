@@ -1,0 +1,19 @@
+name: Live check
+
+on:
+  push:
+    branches:
+      - ci/live-check
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install websockets==13.1
+      - name: Open a Live session with GEMINI_API_KEY
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          MODELS: gemini-3.5-live-translate-preview gemini-3.1-flash-live-preview
+        run: python .github/scripts/live_check.py
