@@ -1,70 +1,67 @@
-"""Checks which Live setup shapes the Gemini key accepts, printing server answers but never the key."""
+"""Sends a spoken English sentence to Live Translate with GEMINI_API_KEY and prints the transcripts, never the key."""
 import asyncio
 import json
 import os
+import base64
+import subprocess
 
 import websockets
 
 KEY = os.environ["GEMINI_API_KEY"]
-BASE = "generativelanguage.googleapis.com"
-MODEL = "models/gemini-3.5-live-translate-preview"
-TC = {"targetLanguageCode": "vi"}
-
-VARIANTS = {
-    "generationConfig.translationConfig": {"generationConfig": {"responseModalities": ["AUDIO"], "translationConfig": TC}},
-    "generationConfig.speechConfig.languageCode": {"generationConfig": {"responseModalities": ["AUDIO"], "speechConfig": {"languageCode": "vi"}}},
-    "speechConfig.translationConfig": {"generationConfig": {"responseModalities": ["AUDIO"], "speechConfig": {"translationConfig": TC}}},
-    "outputAudioTranscription.languageCode": {"generationConfig": {"responseModalities": ["AUDIO"]}, "outputAudioTranscription": {"languageCode": "vi"}},
-    "realtimeInputConfig.translationConfig": {"generationConfig": {"responseModalities": ["AUDIO"]}, "realtimeInputConfig": {"translationConfig": TC}},
-    "translation": {"generationConfig": {"responseModalities": ["AUDIO"]}, "translation": TC},
-    "liveTranslationConfig": {"generationConfig": {"responseModalities": ["AUDIO"]}, "liveTranslationConfig": TC},
-    "speechTranslationConfig": {"generationConfig": {"responseModalities": ["AUDIO"]}, "speechTranslationConfig": TC},
-    "translateConfig": {"generationConfig": {"responseModalities": ["AUDIO"]}, "translateConfig": TC},
-}
+URL = f"wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key={KEY}"
 
 
-async def run(label, extra, text=None):
-    """Opens one session with [extra] in setup; optionally sends [text] and prints the replies."""
-    url = f"wss://{BASE}/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key={KEY}"
-    setup = {"model": MODEL, "inputAudioTranscription": {}, "outputAudioTranscription": {}, **extra}
-    try:
-        async with websockets.connect(url, open_timeout=20, max_size=None) as ws:
-            await ws.send(json.dumps({"setup": setup}))
-            first = await asyncio.wait_for(ws.recv(), 20)
-            first = first.decode() if isinstance(first, bytes) else first
-            print(label, "->", first.replace("\n", " ")[:200])
-            if text is None:
-                return
-            await ws.send(json.dumps({"realtimeInput": {"text": text}}))
-            seen = []
-            try:
-                while True:
-                    msg = await asyncio.wait_for(ws.recv(), 15)
-                    msg = json.loads(msg)
-                    sc = msg.get("serverContent", {})
-                    for k in ("inputTranscription", "outputTranscription"):
-                        if k in sc:
-                            seen.append(f"{k}:{sc[k].get('text')}")
-                    for p in sc.get("modelTurn", {}).get("parts", []):
-                        if "text" in p:
-                            seen.append("text:" + p["text"])
-                    if sc.get("turnComplete"):
-                        break
-            except asyncio.TimeoutError:
-                seen.append("(timeout)")
-            print("   replies:", " | ".join(seen)[:600])
-    except websockets.ConnectionClosed as e:
-        print(label, "-> closed", e.code, str(e.reason)[:250])
-    except Exception as e:
-        print(label, "-> error", type(e).__name__, str(e).replace(KEY, "***")[:250])
+def speech():
+    """Returns 16 kHz mono PCM16 of an English sentence followed by silence."""
+    subprocess.run(["espeak-ng", "-v", "en-us", "-w", "/tmp/s.wav", "Good morning. Where is the nearest train station? I would like to buy a ticket to the city centre."], check=True)
+    subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", "/tmp/s.wav", "-ar", "16000", "-ac", "1", "-f", "s16le", "/tmp/s.pcm"], check=True)
+    return open("/tmp/s.pcm", "rb").read() + bytes(16000 * 2 * 3)
+
+
+async def run(model, target, echo):
+    """Streams the speech in 100 ms chunks and prints what comes back."""
+    setup = {
+        "model": f"models/{model}",
+        "generationConfig": {"responseModalities": ["AUDIO"], "translationConfig": {"targetLanguageCode": target, "echoTargetLanguage": echo}},
+        "inputAudioTranscription": {},
+        "outputAudioTranscription": {},
+    }
+    pcm = speech()
+    async with websockets.connect(URL, max_size=None) as ws:
+        await ws.send(json.dumps({"setup": setup}))
+        print(model, target, "setup:", (await ws.recv())[:60])
+        start = asyncio.get_event_loop().time()
+        first_out = None
+        inp, out, audio = [], [], 0
+
+        async def reader():
+            nonlocal first_out, audio
+            async for msg in ws:
+                sc = json.loads(msg).get("serverContent", {})
+                if "inputTranscription" in sc:
+                    inp.append(sc["inputTranscription"].get("text", ""))
+                if "outputTranscription" in sc:
+                    out.append(sc["outputTranscription"].get("text", ""))
+                    first_out = first_out or asyncio.get_event_loop().time() - start
+                for p in sc.get("modelTurn", {}).get("parts", []):
+                    if "inlineData" in p:
+                        audio += len(base64.b64decode(p["inlineData"]["data"]))
+
+        task = asyncio.create_task(reader())
+        for i in range(0, len(pcm), 3200):
+            await ws.send(json.dumps({"realtimeInput": {"audio": {"data": base64.b64encode(pcm[i:i + 3200]).decode(), "mimeType": "audio/pcm;rate=16000"}}}))
+            await asyncio.sleep(0.1)
+        await asyncio.sleep(6)
+        task.cancel()
+        print("  heard:", "".join(inp)[:300])
+        print("  translated:", "".join(out)[:300])
+        print(f"  first translation after {first_out}s of streaming, audio bytes {audio}")
 
 
 async def main():
     """Runs the checks."""
-    for label, extra in VARIANTS.items():
-        await run(label, extra)
-    await run("plain + text", {"generationConfig": {"responseModalities": ["AUDIO"]}}, "Hello, how are you today? The weather is nice.")
-    await run("speech vi + text", VARIANTS["generationConfig.speechConfig.languageCode"], "Hello, how are you today? The weather is nice.")
+    await run("gemini-3.5-live-translate-preview", "vi", False)
+    await run("gemini-3.5-live-translate-preview", "ja", False)
 
 
 asyncio.run(main())
