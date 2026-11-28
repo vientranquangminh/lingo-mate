@@ -2,7 +2,7 @@
 # Registers the signing key with Firebase, turns on sign-in methods and refreshes google-services.json.
 set -uo pipefail
 
-summary() { echo "$*" >> "${GITHUB_STEP_SUMMARY:-/dev/stdout}"; }
+summary() { echo "$*"; [ -z "${GITHUB_STEP_SUMMARY:-}" ] || echo "$*" >> "$GITHUB_STEP_SUMMARY"; }
 grant_hint="Grant the role **Firebase Admin** to the service account in Google Cloud → IAM (project $FIREBASE_PROJECT), then run the build again."
 
 key_file="$RUNNER_TEMP/sign-in-setup-sa.json"
