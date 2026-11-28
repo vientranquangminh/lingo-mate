@@ -89,18 +89,19 @@ void main() {
       );
     });
 
-    test('builds the setup message from doc 04 §4', () {
+    test('puts translationConfig inside generationConfig, where the API accepts it', () {
       final setup =
           (jsonDecode(LiveCodec.setup(config)) as Map)['setup'] as Map;
 
       expect(setup['model'], 'models/gemini-3.5-live-translate-preview');
       expect(setup['generationConfig'], {
         'responseModalities': ['AUDIO'],
+        'translationConfig': {
+          'targetLanguageCode': 'en',
+          'echoTargetLanguage': false,
+        },
       });
-      expect(setup['translationConfig'], {
-        'targetLanguageCode': 'en',
-        'echoTargetLanguage': false,
-      });
+      expect(setup.containsKey('translationConfig'), isFalse);
       expect(setup['inputAudioTranscription'], isEmpty);
       expect(setup['sessionResumption'], isEmpty);
     });

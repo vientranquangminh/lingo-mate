@@ -68,17 +68,19 @@ final translation = res.text?.trim();
 - Model: `gemini-3.5-live-translate-preview` (preview; no stability guarantee). 76 languages incl. Vietnamese; auto-detects input language.
 - Transport: WebSocket `wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent` (v1beta required for Live Translate with ephemeral tokens).
 - Audio in: 16-bit mono PCM, 16 kHz, sent in 100 ms chunks. Audio out: 16-bit mono PCM, 24 kHz. Optional transcripts: `inputAudioTranscription`, `outputAudioTranscription`.
-- Config: `translationConfig { targetLanguageCode, echoTargetLanguage }`. With `echoTargetLanguage=false` the model stays silent when input is already in the target language (default false).
+- Config: `generationConfig.translationConfig { targetLanguageCode, echoTargetLanguage }` (checked 2026-11-28: the raw WebSocket API rejects `translationConfig` directly under `setup`). With `echoTargetLanguage=false` the model stays silent when input is already in the target language (default false).
 - No tools, function calling or system instructions in Live Translate.
 - Setup sketch (verify field placement against the Live Translate guide):
 
 ```json
 { "setup": {
     "model": "models/gemini-3.5-live-translate-preview",
-    "generationConfig": { "responseModalities": ["AUDIO"] },
+    "generationConfig": {
+      "responseModalities": ["AUDIO"],
+      "translationConfig": { "targetLanguageCode": "en", "echoTargetLanguage": false }
+    },
     "inputAudioTranscription": {},
     "outputAudioTranscription": {},
-    "translationConfig": { "targetLanguageCode": "en", "echoTargetLanguage": false },
     "sessionResumption": {}
 } }
 ```

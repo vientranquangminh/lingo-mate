@@ -30,13 +30,13 @@ abstract final class LiveCodec {
         'model': model,
         'generationConfig': {
           'responseModalities': ['AUDIO'],
+          'translationConfig': {
+            'targetLanguageCode': config.targetLanguage,
+            'echoTargetLanguage': config.echoTargetLanguage,
+          },
         },
         'inputAudioTranscription': <String, Object>{},
         'outputAudioTranscription': <String, Object>{},
-        'translationConfig': {
-          'targetLanguageCode': config.targetLanguage,
-          'echoTargetLanguage': config.echoTargetLanguage,
-        },
         'sessionResumption': {
           if (config.resumptionHandle != null)
             'handle': config.resumptionHandle,
