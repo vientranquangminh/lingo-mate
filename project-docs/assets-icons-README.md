@@ -1,6 +1,6 @@
 # assets/icons — Lingo Mate in-app icon set
 
-Grid 24×24 dp · stroke 2 dp · round caps & joins · `currentColor` (tint in code) · 2 dp optical padding.
+Style B "cute duotone" (2026-11-30): grid 24×24 dp · stroke 2.2 dp · round caps & joins · `currentColor` (tint in code). Closed shapes have a second layer `ic_<name>_fill.svg` drawn under the lines at 24 % of the tint (`AppParams.iconFillOpacity`, or `AppIcon.fillColor`). Feature icons (modes, situations, mic, streak, Me) carry small eyes and a smile; utility icons do not. Mode cards and situation tiles put the icon on a badge tinted with `AppColors.accent(i)`.
 Render with `flutter_svg`: `SvgPicture.asset('assets/icons/ic_mic.svg', width: 24, colorFilter: ColorFilter.mode(color, BlendMode.srcIn))`.
 Wrap in one `AppIcon(AppIcons.mic)` widget; never mix in Material icons for things this set covers.
 

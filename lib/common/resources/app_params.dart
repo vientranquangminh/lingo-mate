@@ -42,4 +42,6 @@ class AppParams {
   static const spacing32 = 32.0;
   static const spacing48 = 48.0;
   static const pillPadding = EdgeInsets.symmetric(horizontal: 14, vertical: 8);
+  static const iconFillOpacity = 0.24;
+  static const badgeTintOpacity = 0.14;
 }

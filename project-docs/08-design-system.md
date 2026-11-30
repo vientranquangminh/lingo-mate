@@ -306,7 +306,7 @@ Labels on all icon buttons; captions announced via live region only when the use
 - Files and Flutter setup: `assets/brand/README.md`.
 
 ### 8.2 In-app icon set
-- 79 custom icons in `assets/icons/ic_<name>.svg`: 24×24 dp grid, 2 dp stroke, round caps/joins, `currentColor`, filled variants only where state needs it (`bookmark_filled`, `star_filled`, Live dot).
+- 79 custom icons in `assets/icons/ic_<name>.svg`, style B "cute duotone" (owner choice 2026-11-30): 24×24 dp grid, 2.2 dp stroke, round caps/joins, `currentColor`, plus a soft fill layer `ic_<name>_fill.svg` for closed shapes (24 % of the tint); modes, situations, mic, streak and Me have small faces; filled variants where state needs it (`bookmark_filled`, `star_filled`, Live dot).
 - Groups: navigation (4), modes (5), engines (4), audio & controls (11), actions (27), status (10), situations (8), account & plan (10). Full inventory with intended use: `assets/icons/README.md`.
 - Engine icons always appear with their chip colours (doc 08 §2.1): Offline graphite, Standard lagoon, Live on-air red with the dot pulsing.
 - Implementation: one `AppIcon` widget over `flutter_svg` (`SvgPicture.asset`, `ColorFilter.mode(color, BlendMode.srcIn)`), an `AppIcons` constants class with every file name, default size 24, 20 in dense rows, 28–32 in mode cards. Every icon-only button gets a semantic label.

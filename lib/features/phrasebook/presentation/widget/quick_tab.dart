@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../common/extensions/build_context_ext.dart';
 import '../../../../common/extensions/language_name_ext.dart';
+import '../../../../common/resources/app_colors.dart';
 import '../../../../common/resources/app_params.dart';
 import '../../../../common/widgets/app_action_sheet.dart';
 import '../../../../common/widgets/app_icon.dart';
@@ -119,6 +120,9 @@ class _SituationCard extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final name = SituationNames.name(l10n, situation.key);
     final count = l10n.quickPhraseCount(situation.phrases.length);
+    final tone = Theme.of(context)
+        .extension<AppColors>()!
+        .accent(SituationNames.accent(situation.key));
     return Semantics(
       button: true,
       label: '$name, $count',
@@ -140,10 +144,20 @@ class _SituationCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                AppIcon(
-                  SituationNames.icon(situation.icon),
-                  size: 28,
-                  color: scheme.primary,
+                Container(
+                  width: AppParams.buttonHeight.r,
+                  height: AppParams.buttonHeight.r,
+                  decoration: BoxDecoration(
+                    color: tone.withValues(alpha: AppParams.badgeTintOpacity),
+                    borderRadius: BorderRadius.circular(AppParams.radiusCard.r),
+                  ),
+                  child: Center(
+                    child: AppIcon(
+                      SituationNames.icon(situation.icon),
+                      size: 28,
+                      color: tone,
+                    ),
+                  ),
                 ),
                 SizedBox(height: AppParams.spacing12.h),
                 Text(

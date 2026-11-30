@@ -106,6 +106,9 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color billingIssueForeground;
   final List<Color> speakers;
 
+  /// Returns accent [index] of the shared palette, for icon badges that need a colour of their own.
+  Color accent(int index) => speakers[index % speakers.length];
+
   /// Returns the colour of meeting speaker [number] (from 1).
   Color speaker(int number) => speakers[(number - 1) % speakers.length];
 

@@ -15,15 +15,22 @@ void main() {
         .where((n) => n.endsWith('.svg'))
         .toSet();
 
-    expect(AppIcons.values.map((i) => i.asset.split('/').last).toSet(), files);
-    expect(files, hasLength(79));
+    expect({
+      for (final icon in AppIcons.values) ...[
+        icon.asset.split('/').last,
+        ?icon.fillAsset?.split('/').last,
+      ],
+    }, files);
+    expect(AppIcons.values, hasLength(79));
   });
 
   test('every SVG draws with currentColor so it can be tinted', () {
-    for (final icon in AppIcons.values) {
-      final svg = File(icon.asset).readAsStringSync();
-      expect(svg, contains('currentColor'), reason: icon.asset);
-      expect(svg, contains('viewBox="0 0 24 24"'), reason: icon.asset);
+    for (final path in [
+      for (final icon in AppIcons.values) ...[icon.asset, ?icon.fillAsset],
+    ]) {
+      final svg = File(path).readAsStringSync();
+      expect(svg, contains('currentColor'), reason: path);
+      expect(svg, contains('viewBox="0 0 24 24"'), reason: path);
     }
   });
 
@@ -48,12 +55,23 @@ void main() {
       ),
     );
 
-    final picture = tester.widget<SvgPicture>(find.byType(SvgPicture));
+    final layers = tester
+        .widgetList<SvgPicture>(find.byType(SvgPicture))
+        .toList();
+    expect(layers, hasLength(2));
     expect(
-      picture.colorFilter,
+      layers.last.colorFilter,
       const ColorFilter.mode(Colors.transparent, BlendMode.srcIn),
     );
     expect(find.bySemanticsLabel('Speak'), findsOneWidget);
+  });
+
+  testWidgets('draws only the line layer for icons without a fill', (
+    tester,
+  ) async {
+    await pump(tester, const AppIcon(AppIcons.check));
+
+    expect(find.byType(SvgPicture), findsOneWidget);
   });
 
   testWidgets('hides decorative icons from accessibility', (tester) async {
