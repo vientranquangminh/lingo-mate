@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../common/extensions/build_context_ext.dart';
 import '../../../../common/extensions/language_name_ext.dart';
+import '../../../../common/resources/app_colors.dart';
 import '../../../../common/resources/app_params.dart';
 import '../../../../common/widgets/app_action_sheet.dart';
 import '../../../../common/widgets/app_circle_icon_button.dart';
@@ -108,6 +109,7 @@ class HomePage extends ConsumerWidget {
                   Expanded(
                     child: _ModeCard(
                       icon: AppIcons.modeListen,
+                      accent: 3,
                       title: l10n.homeListenTitle,
                       body: l10n.homeListenBody,
                       onTap: () => context.pushNamed(
@@ -120,6 +122,7 @@ class HomePage extends ConsumerWidget {
                   Expanded(
                     child: _ModeCard(
                       icon: AppIcons.modeMeeting,
+                      accent: 2,
                       title: l10n.homeMeetingTitle,
                       body: ref.watch(meetingProvider.select((s) => s.running))
                           ? l10n.homeMeetingRunning
@@ -134,6 +137,7 @@ class HomePage extends ConsumerWidget {
             _ModeCard(
               horizontal: true,
               icon: AppIcons.modeMedia,
+              accent: 1,
               title: l10n.homeMediaTitle,
               body: l10n.homeMediaBody,
               onTap: () => context.pushNamed(
@@ -339,10 +343,12 @@ class _ModeCard extends StatelessWidget {
     required this.title,
     required this.body,
     required this.onTap,
+    required this.accent,
     this.horizontal = false,
   });
 
   final AppIcons icon;
+  final int accent;
   final String title;
   final String body;
   final VoidCallback onTap;
@@ -351,14 +357,15 @@ class _ModeCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final tone = Theme.of(context).extension<AppColors>()!.accent(accent);
     final badge = Container(
       width: AppParams.buttonHeight.r,
       height: AppParams.buttonHeight.r,
       decoration: BoxDecoration(
-        color: scheme.surfaceContainerHigh,
+        color: tone.withValues(alpha: AppParams.badgeTintOpacity),
         borderRadius: BorderRadius.circular(AppParams.radiusCard.r),
       ),
-      child: Center(child: AppIcon(icon, color: scheme.onSurface)),
+      child: Center(child: AppIcon(icon, size: 28, color: tone)),
     );
     final texts = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
