@@ -42,6 +42,33 @@ void main() {
     expect(out.single.endMs, 1400);
   });
 
+  test('meeting rules keep a word fading out and add a short tail', () {
+    segmenter = Segmenter(const SegmenterConfig.meeting());
+    var t = 0;
+    void feed(int ms, double p) {
+      for (var i = 0; i < ms ~/ AudioFormat.frameMs; i++) {
+        out.addAll(segmenter.add(frameAt(t), p));
+        t += AudioFormat.frameMs;
+      }
+    }
+
+    feed(600, 0.9);
+    feed(300, 0.35);
+    feed(700, 0.1);
+
+    expect(out, hasLength(1));
+    expect(out.single.startMs, 0);
+    expect(out.single.endMs, 1100);
+  });
+
+  test('meeting rules keep speech from 250 ms', () {
+    segmenter = Segmenter(const SegmenterConfig.meeting());
+
+    run([(300, true), (600, false)]);
+
+    expect(out, hasLength(1));
+  });
+
   test('drops speech shorter than 400 ms', () {
     run([(300, true), (600, false)]);
 
