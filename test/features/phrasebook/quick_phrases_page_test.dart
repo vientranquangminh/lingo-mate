@@ -112,6 +112,8 @@ void main() {
     }
 
     await tester.scrollUntilVisible(find.text('Translate into: English'), -100);
+    await tester.ensureVisible(find.text('Translate into: English'));
+    await settle(tester);
     await tester.tap(find.text('Translate into: English'));
     await settle(tester);
     await tester.scrollUntilVisible(
