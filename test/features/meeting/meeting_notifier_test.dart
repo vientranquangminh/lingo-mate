@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:lingo_mate/core/engines/speaker/speaker_embedder.dart';
 import 'package:lingo_mate/core/audio/audio_frame.dart';
 
@@ -113,6 +115,71 @@ void main() {
     expect(line.original, 'ship it');
     expect(line.translation, 'giao đi');
     expect(line.status, MeetingLineStatus.translated);
+  });
+
+  test(
+    'sends the next sentence to Gemini while the previous one is still waiting',
+    () async {
+      final answers = <Completer<String>>[];
+      fakes
+        ..hasRecognizer = false
+        ..speech = GeminiSpeechTranslator(({
+          required system,
+          required wav,
+          required user,
+        }) {
+          final answer = Completer<String>();
+          answers.add(answer);
+          return answer.future;
+        });
+      final c = await build();
+      await notifier(c).start(overlay: false);
+
+      await speak();
+      await speak();
+
+      expect(answers, hasLength(2));
+      answers[1].complete(
+        '{"lang": "en", "original": "second", "translation": "hai"}',
+      );
+      answers[0].complete(
+        '{"lang": "en", "original": "first", "translation": "một"}',
+      );
+      await pumpEventQueue();
+
+      expect(c.read(meetingProvider).lines.map((l) => l.original), [
+        'first',
+        'second',
+      ]);
+    },
+  );
+
+  test(
+    'keeps the phone\'s words when Gemini hears nothing in a sentence',
+    () async {
+      fakes
+        ..recognizer.texts.add('hello')
+        ..speech = GeminiSpeechTranslator(
+          ({required system, required wav, required user}) async =>
+              '{"lang": "en", "original": "", "translation": ""}',
+        );
+      final c = await build();
+      await notifier(c).start(overlay: false);
+
+      await speak();
+
+      expect(c.read(meetingProvider).lines.single.original, 'hello');
+    },
+  );
+
+  test('keeps a short reply such as "yes"', () async {
+    fakes.recognizer.texts.add('yes');
+    final c = await build();
+    await notifier(c).start(overlay: false);
+
+    await speak(ms: 300);
+
+    expect(c.read(meetingProvider).lines.single.original, 'yes');
   });
 
   test('shows the words heard so far until the line is ready', () async {

@@ -11,9 +11,23 @@ class SegmenterConfig {
     this.maxUtteranceMs = 8000,
     this.minPauseForCutMs = 250,
     this.preRollMs = 200,
-  });
+    double? endThreshold,
+    this.postRollMs = 0,
+  }) : endThreshold = endThreshold ?? speechThreshold;
+
+  /// Meeting rules: quieter and shorter speech counts, a word fading out keeps counting, a shorter pause ends a sentence so turns split per speaker, and each segment keeps a short tail.
+  const SegmenterConfig.meeting()
+    : this(
+        speechThreshold: 0.45,
+        endThreshold: 0.3,
+        silenceMs: 400,
+        minSpeechMs: 250,
+        postRollMs: 200,
+      );
 
   final double speechThreshold;
+  final double endThreshold;
+  final int postRollMs;
   final int silenceMs;
   final int minSpeechMs;
   final int maxUtteranceMs;
@@ -35,7 +49,9 @@ class Segmenter {
 
   /// Adds a frame with its speech probability and returns any finished segments.
   List<AudioSegment> add(AudioFrame frame, double speechProbability) {
-    final isSpeech = speechProbability >= config.speechThreshold;
+    final isSpeech =
+        speechProbability >=
+        (_active ? config.endThreshold : config.speechThreshold);
     if (!_active) {
       if (!isSpeech) {
         _pushPreRoll(frame);
@@ -58,8 +74,9 @@ class Segmenter {
     _trailingSilenceMs = isSpeech ? 0 : _trailingSilenceMs + _ms(frame);
 
     if (_trailingSilenceMs >= config.silenceMs) {
-      final segment = _build(0, _lastSpeechIndex() + 1);
-      final tail = _frames.sublist(_lastSpeechIndex() + 1);
+      final end = _endWithPostRoll();
+      final segment = _build(0, end);
+      final tail = _frames.sublist(end);
       _clearActive();
       tail.forEach(_pushPreRoll);
       return [?segment];
@@ -79,7 +96,7 @@ class Segmenter {
 
   /// Emits the segment in progress, if it holds enough speech, and resets.
   List<AudioSegment> flush() {
-    final segment = _active ? _build(0, _lastSpeechIndex() + 1) : null;
+    final segment = _active ? _build(0, _endWithPostRoll()) : null;
     reset();
     return [?segment];
   }
@@ -181,6 +198,17 @@ class Segmenter {
     _frames.clear();
     _speech.clear();
     _trailingSilenceMs = 0;
+  }
+
+  /// Returns the end index of the utterance: just after the last speech frame plus up to [SegmenterConfig.postRollMs] of what followed.
+  int _endWithPostRoll() {
+    var end = _lastSpeechIndex() + 1;
+    var ms = 0;
+    while (end < _frames.length && ms < config.postRollMs) {
+      ms += _ms(_frames[end]);
+      end++;
+    }
+    return end;
   }
 
   /// Returns the index of the last speech frame of the utterance.

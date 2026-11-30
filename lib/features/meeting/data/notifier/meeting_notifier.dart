@@ -8,6 +8,7 @@ import '../../../../core/audio/audio_capture.dart';
 import '../../../../core/audio/audio_frame.dart';
 import '../../../../core/audio/audio_pipeline.dart';
 import '../../../../core/audio/echo_gate.dart';
+import '../../../../core/audio/segmenter.dart';
 import '../../../../core/audio/voice_activity_detector.dart';
 import '../../../../core/background/background_capture.dart';
 import '../../../../core/engines/asr/partial_transcriber.dart';
@@ -60,7 +61,6 @@ class MeetingNotifier extends Notifier<MeetingState> {
   int? _lastSegmentEndMs;
   var _speakers = SpeakerTracker();
   final _lineOfVoice = <int, int>{};
-  int? _pendingVoice;
   SpeakerEmbedder? _embedder;
   int _nextId = 0;
   List<MeetingLine> _overlaySent = const [];
@@ -142,6 +142,7 @@ class MeetingNotifier extends Notifier<MeetingState> {
         capture: ref.read(audioCaptureProvider),
         vad: vadFactory(),
         echoGate: EchoGate(nowMs: _clock),
+        segmenter: Segmenter(const SegmenterConfig.meeting()),
       );
       if (!await pipeline.start(const AudioCaptureConfig.meeting())) {
         await pipeline.dispose();
@@ -161,7 +162,6 @@ class MeetingNotifier extends Notifier<MeetingState> {
       _recognizer = recognizer;
       _speakers = SpeakerTracker.fromJson(_speakerTuning());
       _lineOfVoice.clear();
-      _pendingVoice = null;
       _embedder = await ref
           .read(speakerEmbedderProvider.future)
           .catchError((Object _) => null);
@@ -288,9 +288,11 @@ class MeetingNotifier extends Notifier<MeetingState> {
       pipeline.segments.listen((segment) {
         partialAsr.finish();
         _pendingSegments++;
+        final voice = _speakerOf(segment);
+        final cloud = _CloudJob(_hearOnCloud(segment));
         _queue = _queue.then((_) async {
           try {
-            await _onSegment(recognizer, segment);
+            await _onSegment(recognizer, segment, voice: voice, cloud: cloud);
           } finally {
             _pendingSegments--;
           }
@@ -452,21 +454,36 @@ class MeetingNotifier extends Notifier<MeetingState> {
     _pushOverlay(force: true);
   }
 
-  /// Returns the number of the speaker of [segment], or null without a speaker model or for very short speech.
-  Future<int?> _speakerOf(AudioSegment segment) async {
+  /// Returns the tracker's index for the voice of [segment] and its speaker number; both null without a speaker model, the speaker also for very short speech.
+  Future<_Voice> _speakerOf(AudioSegment segment) async {
     final embedder = _embedder;
     if (embedder == null) {
-      return null;
+      return (index: null, speaker: null);
     }
     final embedding = await embedder
         .embed(segment)
         .catchError((Object _) => null);
-    if (embedding == null) {
-      return null;
+    if (embedding == null || !ref.mounted) {
+      return (index: null, speaker: null);
     }
-    _pendingVoice = _speakers.labels.length;
-    return _speakers.assign(embedding, durationMs: segment.durationMs);
+    final index = _speakers.labels.length;
+    final speaker = _speakers.assign(embedding, durationMs: segment.durationMs);
+    return (index: index, speaker: speaker);
   }
+
+  /// Sends [segment] to Gemini as soon as it is cut, so a slow answer does not hold up the sentences after it.
+  Future<CloudHearing> _hearOnCloud(AudioSegment segment) => hearOnCloud(
+    ref,
+    engine: state.engine,
+    segment: segment,
+    from: [state.source],
+    to: state.target,
+    context: [for (final l in state.lines) l.original].reversed
+        .take(contextLines)
+        .toList()
+        .reversed
+        .toList(),
+  );
 
   /// Returns Remote Config `speaker_tuning`, or nothing when Remote Config is not ready so the defaults apply.
   Map<String, dynamic> _speakerTuning() {
@@ -514,32 +531,16 @@ class MeetingNotifier extends Notifier<MeetingState> {
   /// Recognises one segment and adds its line, marking a new turn when the speaker changes or after a long pause.
   Future<void> _onSegment(
     SpeechRecognizerEngine recognizer,
-    AudioSegment segment,
-  ) async {
+    AudioSegment segment, {
+    required Future<_Voice> voice,
+    required _CloudJob cloud,
+  }) async {
     if (!ref.mounted || !state.running) {
       return;
     }
     final last = _lastSegmentEndMs;
     _lastSegmentEndMs = segment.endMs;
-    final voice = _speakerOf(segment);
     try {
-      var cloudHeard = false;
-      final cloud =
-          hearOnCloud(
-            ref,
-            engine: state.engine,
-            segment: segment,
-            from: [state.source],
-            to: state.target,
-            context: [for (final l in state.lines) l.original].reversed
-                .take(contextLines)
-                .toList()
-                .reversed
-                .toList(),
-          ).then((result) {
-            cloudHeard = result.handled;
-            return result;
-          });
       final quick =
           state.engine == EngineKind.standard &&
               ref.read(speechTranslatorProvider) != null &&
@@ -549,21 +550,22 @@ class MeetingNotifier extends Notifier<MeetingState> {
               segment,
               voice,
               last,
-              isLate: () => cloudHeard,
+              isLate: () => cloud.heard,
             )
           : Future<int?>.value();
-      final (:handled, :heard) = await cloud;
+      final (:handled, :heard) = await cloud.result;
       final quickId = await quick.catchError((Object _) => null);
       if (!ref.mounted) {
         return;
       }
       if (quickId != null) {
-        await _settleQuickLine(quickId, segment, handled ? heard : null);
+        await _settleQuickLine(quickId, segment, cloud.heard ? heard : null);
         return;
       }
+      final cloudText = handled ? (heard?.original ?? '').trim() : '';
       final String text;
-      if (handled) {
-        text = heard?.original ?? '';
+      if (cloudText.isNotEmpty) {
+        text = cloudText;
       } else {
         await recognizer.ensureReady(state.source);
         final result = await recognizer.transcribe(
@@ -579,19 +581,21 @@ class MeetingNotifier extends Notifier<MeetingState> {
         state = state.copyWith(draft: () => null);
         return;
       }
-      final speaker = await voice;
+      final (:index, :speaker) = await voice;
       if (!ref.mounted) {
         return;
       }
       final endMs = _clock();
+      final usedCloud = cloudText.isNotEmpty;
       final line = _addLine(
         text: text,
         segment: segment,
         speaker: speaker,
+        voice: index,
         lastEndMs: last,
-        heard: heard,
+        heard: usedCloud ? heard : null,
       );
-      if (heard != null) {
+      if (usedCloud) {
         _record(line.id, endMs - segment.durationMs, endMs);
         return;
       }
@@ -618,6 +622,7 @@ class MeetingNotifier extends Notifier<MeetingState> {
     required AudioSegment segment,
     required int? speaker,
     required int? lastEndMs,
+    int? voice,
     SpeechTranslation? heard,
   }) {
     final endMs = _clock();
@@ -642,8 +647,6 @@ class MeetingNotifier extends Notifier<MeetingState> {
           : MeetingLineStatus.translated,
     );
     state = state.copyWith(lines: [...state.lines, line], draft: () => null);
-    final voice = _pendingVoice;
-    _pendingVoice = null;
     if (voice != null) {
       _lineOfVoice[voice] = line.id;
     }
@@ -656,7 +659,7 @@ class MeetingNotifier extends Notifier<MeetingState> {
   Future<int?> _quickLine(
     SpeechRecognizerEngine recognizer,
     AudioSegment segment,
-    Future<int?> voice,
+    Future<_Voice> voice,
     int? lastEndMs, {
     required bool Function() isLate,
   }) async {
@@ -668,7 +671,7 @@ class MeetingNotifier extends Notifier<MeetingState> {
     if (text.isEmpty || isLate() || !ref.mounted || !state.running) {
       return null;
     }
-    final speaker = await voice;
+    final (:index, :speaker) = await voice;
     if (isLate() || !ref.mounted) {
       return null;
     }
@@ -676,6 +679,7 @@ class MeetingNotifier extends Notifier<MeetingState> {
       text: text,
       segment: segment,
       speaker: speaker,
+      voice: index,
       lastEndMs: lastEndMs,
     );
     final offline = ref.read(textTranslatorProvider(EngineKind.offline));
@@ -944,4 +948,21 @@ class MeetingNotifier extends Notifier<MeetingState> {
     _selection?.close();
     unawaited(_release());
   }
+}
+
+/// The tracker's index for one voice and the speaker number it got.
+typedef _Voice = ({int? index, int? speaker});
+
+/// A Gemini request started when a segment was cut, with whether it has already answered with words.
+class _CloudJob {
+  _CloudJob(Future<CloudHearing> request) {
+    result = request.then((value) {
+      heard =
+          value.handled && (value.heard?.original.trim().isNotEmpty ?? false);
+      return value;
+    });
+  }
+
+  late final Future<CloudHearing> result;
+  bool heard = false;
 }
