@@ -12,7 +12,28 @@
           "package_name": "com.lingomate.app.dev"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "932963846586-i0bb7prae5gatl6ae8kejunq6e4ps2pi.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.lingomate.app.dev",
+            "certificate_hash": "47c7b854ec1307eea337923bc4434b3f57ab858c"
+          }
+        },
+        {
+          "client_id": "932963846586-rh6s17fnun2ba2br9g196ovfeal2as7m.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.lingomate.app.dev",
+            "certificate_hash": "36b9ea16ad178d76124499c0e73f34f7179d4791"
+          }
+        },
+        {
+          "client_id": "932963846586-9q7a4h2k2lk7l4aph0s1707ai8b1d9kh.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyDtUsqsCFo8wZe6RybeDtgLJk75z_sXpnY"
@@ -20,7 +41,12 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "932963846586-9q7a4h2k2lk7l4aph0s1707ai8b1d9kh.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }
