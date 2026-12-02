@@ -1,14 +1,16 @@
 # assets/brand — Talkuni app icon
 
-Concept **"Two sides of the table"**: two facing speech bubbles. The light bubble (paper) is you speaking (waveform); the dark bubble (ink) is the other person replying (dots). No letters, so the mark works in every language and survives any future rename.
+Concept **"Two buddies"** (owner choice 2026-12-02): two speech bubbles with small smiling faces talking to each other, a coral one (you) and a cream one (the other person), on an indigo → sky gradient. No letters, so the mark works in every language and survives any future rename. It matches the cute in-app icon set.
 
-Colours: Lagoon `#0F766E` (background) · Ink `#14161F` · Paper `#FAF8F4` · Lagoon light `#2DD4BF`. Dev flavor uses Graphite `#475569` as background so test builds are easy to tell apart.
+Colours: indigo `#6366F1` → sky `#0EA5E9` (background gradient) · coral `#FF8A8E` · paper `#FAF8F4` · ink `#14161F` · gap `#4C7BEF`. The dev and staging flavors use a slate gradient (`#64748B` → `#334155`) so test builds are easy to tell apart.
+
+The PNGs in `png/` are rendered from the SVGs (Chromium, transparent background); after changing an SVG, render them again and run `fvm dart run flutter_launcher_icons -f flutter_launcher_icons-<flavor>.yaml` for `dev`, `staging` and `production`, then check that `MeetingTileService` in `AndroidManifest.xml` still uses `@drawable/ic_stat_lingomate` (the tool rewrites it).
 
 ## Files
 
 | File | What | Use |
 |------|------|-----|
-| `ic_launcher_background.svg` / `png/icon_background_1024.png` | Solid Lagoon, 108×108 canvas | Adaptive icon background |
+| `ic_launcher_background.svg` / `png/icon_background_1024.png` | Indigo → sky gradient, 108×108 canvas | Adaptive icon background |
 | `ic_launcher_foreground.svg` / `png/icon_foreground_1024.png` | Bubbles on transparent, art inside the 66 dp safe zone | Adaptive icon foreground |
 | `ic_launcher_monochrome.svg` / `png/icon_monochrome_1024.png` | Single-colour (white) silhouette with cut-outs | Themed icons (Android 13+) |
 | `ic_launcher_foreground_dev.svg` / `png/icon_foreground_dev_1024.png`, `ic_launcher_background_dev.svg` | Dev variant (gap colour + background graphite) | `dev` flavor |

@@ -296,11 +296,10 @@ Labels on all icon buttons; captions announced via live region only when the use
 
 ## 8. App icon & iconography
 
-### 8.1 App icon — "Two sides of the table"
-- Two facing speech bubbles on Lagoon: light bubble (Paper `#FAF8F4`) with a Lagoon waveform = you speaking; dark bubble (Ink `#14161F`) with Lagoon-light dots = the other person replying. A Lagoon gap separates the bubbles.
-- Letter-free (no "LM" monogram), so it works in every language and survives any future rename. Recognisable at 24 px.
-- Android adaptive icon: background (solid `#0F766E`), foreground (art inside the 66 dp safe zone of the 108 dp canvas), monochrome layer for themed icons (Android 13+).
-- Dev flavor: same mark on Graphite `#475569` so test builds are distinguishable on the home screen.
+### 8.1 App icon — "Two buddies" (D-29)
+Two speech bubbles with small smiling faces talking to each other (coral = you, cream = the other person) on an indigo → sky gradient; dev and staging use a slate gradient. Source and exports: `assets/brand/` (see its `README.md`).
+- Android adaptive icon: background (gradient PNG), foreground (art inside the 66 dp safe zone of the 108 dp canvas), monochrome layer for themed icons (Android 13+).
+- Dev and staging flavors: same mark on a slate gradient so test builds are distinguishable on the home screen.
 - Google Play icon: 512×512 PNG, full-bleed square, art enlarged; no rounded corners or shadow (Play adds them).
 - Notification small icon `ic_stat_lingomate`: white two-bubble silhouette on transparent (no waveform/dots — too small).
 - Files and Flutter setup: `assets/brand/README.md`.
