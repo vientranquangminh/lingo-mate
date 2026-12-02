@@ -76,7 +76,6 @@ It needs these in Azure DevOps: the secure files `signing.properties`, `key-rele
 
 ## License
 
-This project is Copyright (c) 2014 and onwards. It is free software,
-and may be redistributed under the terms specified in the [LICENSE] file.
-
-[LICENSE]: /LICENSE
+Copyright (c) 2026 Vien Tran Quang Minh. All rights reserved. This is proprietary software:
+no part of it may be copied, modified, distributed or used without written permission.
+See [LICENSE](LICENSE).
