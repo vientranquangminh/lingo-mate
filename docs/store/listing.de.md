@@ -4,7 +4,7 @@ Translation of the English master listing (D-22); have a native speaker review i
 
 ## App name (max 30)
 
-Lingo Mate: Live-Übersetzer
+Talkuni: Live-Übersetzer
 
 ## Short description (max 80)
 

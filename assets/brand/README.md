@@ -1,4 +1,4 @@
-# assets/brand — Lingo Mate app icon
+# assets/brand — Talkuni app icon
 
 Concept **"Two sides of the table"**: two facing speech bubbles. The light bubble (paper) is you speaking (waveform); the dark bubble (ink) is the other person replying (dots). No letters, so the mark works in every language and survives any future rename.
 

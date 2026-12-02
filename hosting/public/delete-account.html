@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Delete your Lingo Mate account</title>
+  <title>Delete your Talkuni account</title>
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
 <main>
-  <h1>Delete your Lingo Mate account</h1>
-  <p class="meta">Xoá tài khoản Lingo Mate</p>
+  <h1>Delete your Talkuni account</h1>
+  <p class="meta">Xoá tài khoản Talkuni</p>
 
   <p>You can delete your account in the app: <strong>Me → your account → Delete account</strong>. If you no longer have the app, send a request below. We delete the account within 30 days and reply to the address you used.</p>
   <p>Bạn có thể xoá tài khoản ngay trong ứng dụng: <strong>Tôi → tài khoản → Xoá tài khoản</strong>. Nếu không còn ứng dụng, hãy gửi yêu cầu bên dưới. Chúng tôi xoá tài khoản trong vòng 30 ngày và trả lời tới địa chỉ bạn đã dùng.</p>
@@ -34,9 +34,9 @@
   document.getElementById('request').addEventListener('submit', function (event) {
     event.preventDefault();
     var email = document.getElementById('email').value.trim();
-    var body = 'Please delete the Lingo Mate account signed in with: ' + email;
+    var body = 'Please delete the Talkuni account signed in with: ' + email;
     window.location.href = 'mailto:vienquangminh14@gmail.com'
-      + '?subject=' + encodeURIComponent('Delete my Lingo Mate account')
+      + '?subject=' + encodeURIComponent('Delete my Talkuni account')
       + '&body=' + encodeURIComponent(body);
   });
 </script>

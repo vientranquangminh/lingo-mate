@@ -114,7 +114,7 @@ void main() {
 
     await tester.tap(find.text('Open-source licenses'));
     await settle(tester);
-    expect(find.text('Lingo Mate'), findsWidgets);
+    expect(find.text('Talkuni'), findsWidgets);
   });
 
   testWidgets('engine, voice, caption and screen choices are saved (AC-10.2)', (
