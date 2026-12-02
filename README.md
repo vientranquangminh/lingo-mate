@@ -1,4 +1,4 @@
-# Lingo Mate
+# Talkuni
 
 ## Usage
 

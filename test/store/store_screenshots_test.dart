@@ -371,7 +371,7 @@ class _FeatureGraphic extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Lingo Mate',
+                      'Talkuni',
                       style: TextStyle(
                         fontFamily: FontFamily.beVietnamPro,
                         fontWeight: FontWeight.w700,

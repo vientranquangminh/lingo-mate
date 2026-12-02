@@ -4,7 +4,7 @@ Master listing (D-22). The store name is still waiting on the trademark check (O
 
 ## App name (max 30)
 
-Lingo Mate: Speak & Translate
+Talkuni: Speak & Translate
 
 ## Short description (max 80)
 

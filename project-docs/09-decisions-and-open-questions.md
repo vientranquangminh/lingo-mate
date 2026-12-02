@@ -33,6 +33,7 @@ Status: Living document. Claude Code: treat **Decisions** as settled; ask the ow
 | D-25 | Package id `com.lingomate.app` for production; `com.lingomate.app.dev` and `com.lingomate.app.staging` for the other flavors. Env files are plain `KEY=VALUE` files in the project root (`.env.dev` dev, `.env.staging` staging, `.env` production), not JSON | Firebase apps are registered by package id; one env format across flavors and CI | Owner |
 | D-26 | Sign-in and profile stay in Phase 2; the Phase 1 internal alpha has no sign-in (closes OQ-12) | Keeps P1 scope on the core translation modes; Live and sync, which need an account, are P2 anyway (D-18) | Owner |
 | D-27 | Conversation is the hero mode of Phase 1 and gets polish first (closes OQ-1) | The owner chose face-to-face conversation as the core use case; Listen and Meeting follow on the same pipeline | Owner |
+| D-28 | The app is named **Talkuni** (was Lingo Mate). The package ids (`com.lingomate.app*`), Firebase project, repository and code identifiers keep the old name | "Lingo Mate" is crowded on the stores; Talkuni (talk + uni) was free on the App Store, Google Play and the web on 2026-12-02. Users never see the package id, and changing it would mean a new Play listing and new Firebase apps | Owner |
 
 ## Open questions
 

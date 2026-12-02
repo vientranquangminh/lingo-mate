@@ -4,7 +4,7 @@ Bản dịch của listing tiếng Anh. Tên trên cửa hàng vẫn chờ kiể
 
 ## Tên ứng dụng (tối đa 30)
 
-Lingo Mate: Nói & Dịch
+Talkuni: Nói & Dịch
 
 ## Mô tả ngắn (tối đa 80)
 

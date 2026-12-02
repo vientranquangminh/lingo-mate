@@ -85,7 +85,7 @@ void main() {
 
     await tester.tap(find.text('start'));
     await tester.pumpAndSettle();
-    expect(find.text('Lingo Mate needs the microphone'), findsOneWidget);
+    expect(find.text('Talkuni needs the microphone'), findsOneWidget);
     expect(find.textContaining('nothing is recorded'), findsOneWidget);
     expect(mic.requests, 0);
 
