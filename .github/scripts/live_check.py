@@ -39,6 +39,7 @@ async def run(model, target, echo, voice="en-us", text=None):
         first_out = None
         inp, out, audio = [], [], 0
         events = []
+        peaks = []
 
         async def reader():
             nonlocal first_out, audio
@@ -53,7 +54,11 @@ async def run(model, target, echo, voice="en-us", text=None):
                     first_out = first_out or asyncio.get_event_loop().time() - start
                 for p in sc.get("modelTurn", {}).get("parts", []):
                     if "inlineData" in p:
-                        audio += len(base64.b64decode(p["inlineData"]["data"]))
+                        raw = base64.b64decode(p["inlineData"]["data"])
+                        audio += len(raw)
+                        samples = array.array("h", raw[: len(raw) // 2 * 2])
+                        if samples:
+                            peaks.append(max(abs(x) for x in samples))
 
         task = asyncio.create_task(reader())
         for i in range(0, len(pcm), 3200):
@@ -65,6 +70,8 @@ async def run(model, target, echo, voice="en-us", text=None):
         print("  translated:", "".join(out)[:300])
         print(f"  first translation after {first_out}s of streaming, audio bytes {audio}")
         print("  events:", events)
+        loud = sum(1 for p in peaks if p > 500)
+        print(f"  audio chunks {len(peaks)}, loud {loud}, max peak {max(peaks) if peaks else 0}")
 
 
 async def main():
