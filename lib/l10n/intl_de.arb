@@ -517,5 +517,8 @@
   "mediaIntro": "Tippe auf Start, erlaube die Bildschirm- und Audioaufnahme und spiele dann ein Video oder einen Podcast ab. Anrufe können nicht aufgenommen werden, und manche Apps blockieren die Aufnahme.",
   "mediaSilent": "Seit 10 Sekunden wurde kein Ton aufgenommen. Wenn etwas läuft, blockiert diese App möglicherweise die Audioaufnahme.",
   "meetingSpeaker": "Sprecher {number}",
-  "signInNotConfigured": "Die Google-Anmeldung ist für diesen Build noch nicht eingerichtet. Versuche es per E-Mail oder bitte den Entwickler, die Firebase-Einrichtung abzuschließen."
+  "signInNotConfigured": "Die Google-Anmeldung ist für diesen Build noch nicht eingerichtet. Versuche es per E-Mail oder bitte den Entwickler, die Firebase-Einrichtung abzuschließen.",
+  "meetingOverlayBlockedTitle": "Schalter ausgegraut?",
+  "meetingOverlayBlockedBody": "Android sperrt diese Einstellung für Apps, die nicht über Google Play installiert wurden. Öffne App-Info, tippe oben rechts auf ⋮, wähle „Eingeschränkte Einstellungen zulassen“ und bestätige. Komm dann zurück und aktiviere „Über anderen Apps einblenden“.",
+  "meetingOverlayOpenAppInfo": "App-Info öffnen"
 }

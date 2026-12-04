@@ -37,6 +37,7 @@ Future<void> settle(WidgetTester tester) async {
 void main() {
   late ConversationFakes fakes;
   late FakeBackground background;
+  late FakeSystemSettings systemSettings;
 
   setUp(() async {
     SharedPreferences.setMockInitialValues({
@@ -46,6 +47,7 @@ void main() {
     });
     fakes = ConversationFakes()..prefs = await SharedPreferences.getInstance();
     background = FakeBackground();
+    systemSettings = FakeSystemSettings();
   });
 
   tearDown(() => fakes.db.close());
@@ -65,7 +67,7 @@ void main() {
         meetingClockProvider.overrideWithValue(() => fakes.nowMs),
         backgroundCaptureProvider.overrideWithValue(background),
         notificationPermissionProvider.overrideWithValue(() async {}),
-        systemSettingsProvider.overrideWithValue(FakeSystemSettings()),
+        systemSettingsProvider.overrideWithValue(systemSettings),
         capabilityMatrixProvider.overrideWith((ref) async => bundledMatrix()),
       ],
     );
@@ -251,6 +253,37 @@ void main() {
       findsOneWidget,
     );
   });
+
+  testWidgets(
+    'explains restricted settings when the overlay is still off after its '
+    'setting page, and opens App info',
+    (tester) async {
+      background.overlayAllowed = false;
+      await pumpPage(tester);
+
+      await tester.tap(find.text('Start'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Open settings'));
+      await tester.pumpAndSettle();
+      tester.binding
+        ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+        ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Switch greyed out?'), findsOneWidget);
+      await tester.tap(find.text('Open App info'));
+      await tester.pumpAndSettle();
+      expect(systemSettings.appSettingsOpened, 1);
+
+      background.overlayAllowed = true;
+      tester.binding
+        ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+        ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await settle(tester);
+
+      expect(background.overlayVisible, isTrue);
+    },
+  );
 
   testWidgets('Open settings leads to the overlay setting and uses it once '
       'granted', (tester) async {

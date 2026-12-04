@@ -517,5 +517,8 @@
   "mediaIntro": "点按开始，允许屏幕和音频捕获，然后播放视频或播客。通话无法捕获，部分应用会阻止捕获。",
   "mediaSilent": "已有 10 秒没有捕获到声音。如果正在播放内容，该应用可能阻止了音频捕获。",
   "meetingSpeaker": "说话人 {number}",
-  "signInNotConfigured": "此版本尚未设置 Google 登录。请尝试邮箱登录，或请开发者完成 Firebase 设置。"
+  "signInNotConfigured": "此版本尚未设置 Google 登录。请尝试邮箱登录，或请开发者完成 Firebase 设置。",
+  "meetingOverlayBlockedTitle": "开关是灰色的？",
+  "meetingOverlayBlockedBody": "对于不是从 Google Play 安装的应用，Android 会阻止此设置。打开应用信息，点按右上角的 ⋮，选择“允许受限设置”并确认，然后返回并开启“显示在其他应用上层”。",
+  "meetingOverlayOpenAppInfo": "打开应用信息"
 }
