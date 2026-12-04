@@ -99,7 +99,7 @@ void main() {
     sessions[0]
       ..emit(const LiveInputTranscript('Xin chào'))
       ..emit(const LiveOutputTranscript('Hello'))
-      ..emit(LiveOutputAudio(Uint8List(240000)))
+      ..emit(LiveOutputAudio(Uint8List(240000)..fillRange(0, 240000, 0x40)))
       ..emit(const LiveTurnComplete());
     sessions[1].emit(const LiveTurnComplete());
     await pumpEventQueue();
@@ -134,7 +134,7 @@ void main() {
 
     sessions[0]
       ..emit(const LiveOutputTranscript('Hello'))
-      ..emit(LiveOutputAudio(Uint8List(4800)));
+      ..emit(LiveOutputAudio(Uint8List(4800)..fillRange(0, 4800, 0x40)));
     await pumpEventQueue();
 
     expect(player.written, isEmpty);

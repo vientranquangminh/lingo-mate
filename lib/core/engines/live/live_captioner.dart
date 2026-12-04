@@ -62,6 +62,7 @@ class LiveCaptioner {
     required this.mode,
     DateTime Function()? now,
     this.renewAhead = const Duration(seconds: 5),
+    this.turnGap = const Duration(milliseconds: 1500),
   }) : _now = now ?? DateTime.now;
 
   final LiveAccess access;
@@ -71,6 +72,10 @@ class LiveCaptioner {
   final SessionMode mode;
   final DateTime Function() _now;
   final Duration renewAhead;
+
+  /// How long without new words ends a turn, since Live Translate never sends turnComplete.
+  final Duration turnGap;
+  Timer? _turnEnd;
 
   final _events = StreamController<LiveCaptionEvent>.broadcast();
   LiveSession? _session;
@@ -113,6 +118,7 @@ class LiveCaptioner {
   Future<void> stop() async {
     _stopped = true;
     _renewal?.cancel();
+    _turnEnd?.cancel();
     await _closeSession();
     await _events.close();
   }
@@ -190,18 +196,17 @@ class LiveCaptioner {
       case LiveInputTranscript(:final text):
         _original.write(text);
         _update(done: false);
+        _armTurnEnd();
       case LiveOutputTranscript(:final text):
         _translation.write(text);
         _update(done: false);
+        _armTurnEnd();
       case LiveOutputAudio(:final pcm24k):
-        _emit(LiveCaptionAudio(pcm24k));
-      case LiveTurnComplete():
-        if (_original.isNotEmpty || _translation.isNotEmpty) {
-          _update(done: true);
-          _turn++;
-          _original.clear();
-          _translation.clear();
+        if (isAudible(pcm24k)) {
+          _emit(LiveCaptionAudio(pcm24k));
         }
+      case LiveTurnComplete():
+        _endTurn();
       case LiveError() || LiveClosed():
         if (!_stopped) {
           _renewal?.cancel();
@@ -211,6 +216,35 @@ class LiveCaptioner {
       default:
         break;
     }
+  }
+
+  /// Whether [pcm] (PCM16) holds sound worth playing; Live Translate also streams near-silent audio, which would only keep the mic gated.
+  static bool isAudible(Uint8List pcm, {int peak = 500}) {
+    final data = ByteData.sublistView(pcm);
+    for (var i = 0; i + 1 < data.lengthInBytes; i += 2) {
+      if (data.getInt16(i, Endian.little).abs() >= peak) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /// Restarts the countdown that ends the turn after [turnGap] without new words.
+  void _armTurnEnd() {
+    _turnEnd?.cancel();
+    _turnEnd = Timer(turnGap, _endTurn);
+  }
+
+  /// Marks the current turn done and starts the next one.
+  void _endTurn() {
+    _turnEnd?.cancel();
+    if (_original.isEmpty && _translation.isEmpty) {
+      return;
+    }
+    _update(done: true);
+    _turn++;
+    _original.clear();
+    _translation.clear();
   }
 
   /// Emits the current turn's caption.

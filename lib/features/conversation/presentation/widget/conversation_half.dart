@@ -170,6 +170,8 @@ class _Incoming extends StatelessWidget {
     final translation = switch (turn.status) {
       TurnStatus.translated => turn.translation,
       TurnStatus.failed => strings.translationFailed,
+      TurnStatus.translating when turn.translation?.isNotEmpty ?? false =>
+        turn.translation,
       _ => null,
     };
     return Semantics(
