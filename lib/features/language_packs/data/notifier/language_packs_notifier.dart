@@ -213,6 +213,9 @@ class LanguagePacksNotifier extends Notifier<LanguagePacksState> {
     if (pack == null || !pack.offlineSupported) {
       return;
     }
+    if (pack.speechSpec == null) {
+      await _refreshSpeechSpec(lang);
+    }
     final langs = [if (lang != pivot) pivot, lang];
     await Future.wait([
       for (final l in langs) _downloadTranslation(l, allowMobileData),
@@ -224,6 +227,30 @@ class LanguagePacksNotifier extends Notifier<LanguagePacksState> {
       ..invalidate(asrModelCatalogProvider);
     final voice = await ref.read(voiceCheckerProvider).hasVoice(lang);
     _update(lang, (p) => p.copyWith(voiceMissing: !voice));
+  }
+
+  /// Fetches Remote Config again and takes [lang]'s speech model from it, for a fresh install whose first fetch had not landed when the pack list was read.
+  Future<void> _refreshSpeechSpec(String lang) async {
+    final config = ref.read(engineRemoteConfigProvider);
+    await config.refresh().timeout(
+      const Duration(seconds: 12),
+      onTimeout: () {},
+    );
+    final spec = AsrModelSpec.fromJson(config.asrModels[lang]);
+    if (spec == null || !ref.mounted) {
+      return;
+    }
+    final ready = await ref
+        .read(speechModelFilesProvider)
+        .exists(spec)
+        .catchError((Object _) => false);
+    _update(
+      lang,
+      (p) => p.copyWith(
+        speechSpec: () => spec,
+        speech: ready ? ComponentStatus.ready : ComponentStatus.missing,
+      ),
+    );
   }
 
   /// Downloads one ML Kit model unless it is already there.

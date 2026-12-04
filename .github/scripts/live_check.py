@@ -38,11 +38,14 @@ async def run(model, target, echo, voice="en-us", text=None):
         start = asyncio.get_event_loop().time()
         first_out = None
         inp, out, audio = [], [], 0
+        events = []
 
         async def reader():
             nonlocal first_out, audio
             async for msg in ws:
                 sc = json.loads(msg).get("serverContent", {})
+                if sc.get("turnComplete") or sc.get("generationComplete"):
+                    events.append(f"{'turnComplete' if sc.get('turnComplete') else 'generationComplete'}@{asyncio.get_event_loop().time() - start:.1f}s")
                 if "inputTranscription" in sc:
                     inp.append(sc["inputTranscription"].get("text", ""))
                 if "outputTranscription" in sc:
@@ -56,11 +59,12 @@ async def run(model, target, echo, voice="en-us", text=None):
         for i in range(0, len(pcm), 3200):
             await ws.send(json.dumps({"realtimeInput": {"audio": {"data": base64.b64encode(pcm[i:i + 3200]).decode(), "mimeType": "audio/pcm;rate=16000"}}}))
             await asyncio.sleep(0.1)
-        await asyncio.sleep(6)
+        await asyncio.sleep(10)
         task.cancel()
         print("  heard:", "".join(inp)[:300])
         print("  translated:", "".join(out)[:300])
         print(f"  first translation after {first_out}s of streaming, audio bytes {audio}")
+        print("  events:", events)
 
 
 async def main():
@@ -68,10 +72,8 @@ async def main():
     m = "gemini-3.5-live-translate-preview"
     print("== English speech, two-way sessions ==")
     await asyncio.gather(run(m, "vi", False), run(m, "en", False))
-    print("== English speech, target en-US ==")
-    await run(m, "en-US", False)
-    print("== English speech, target vi-VN ==")
-    await run(m, "vi-VN", False)
+    print("== English speech, vi only ==")
+    await run(m, "vi", False)
 
 
 asyncio.run(main())

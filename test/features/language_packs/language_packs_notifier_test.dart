@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lingo_mate/core/config/remote_config_service.dart';
 import 'package:lingo_mate/features/language_packs/data/model/pack_models.dart';
 import 'package:lingo_mate/features/language_packs/data/notifier/language_packs_notifier.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -23,13 +24,14 @@ void main() {
   });
 
   /// Builds a container and waits for the first load.
-  Future<ProviderContainer> build() async {
+  Future<ProviderContainer> build({RemoteConfigService? config}) async {
     final c = ProviderContainer(
       overrides: packOverrides(
         translation: translation,
         speech: speech,
         voices: voices,
         wifi: wifi,
+        config: config,
       ),
     );
     addTearDown(c.dispose);
@@ -65,6 +67,22 @@ void main() {
     expect(pack(c, 'en').translation, ComponentStatus.ready);
     expect(translation.wifiRequired, everyElement(isTrue));
   });
+
+  test(
+    'on a fresh install, fetches the speech model address before downloading',
+    () async {
+      final config = LateRemoteConfig();
+      wifi.onWifi = true;
+      final c = await build(config: config);
+      expect(pack(c, 'vi').speechSpec, isNull);
+
+      await c.read(languagePacksProvider.notifier).download('vi');
+
+      expect(config.fetched, isTrue);
+      expect(pack(c, 'vi').speech, ComponentStatus.ready);
+      expect(speech.files, contains('whisper-small.bin'));
+    },
+  );
 
   test('shows speech progress while the model downloads', () async {
     speech.pending = Completer<void>();
