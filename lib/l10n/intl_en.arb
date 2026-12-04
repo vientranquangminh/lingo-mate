@@ -977,5 +977,11 @@
   "signInNotConfigured": "Google sign-in isn't set up for this build yet. Try email, or ask the developer to finish the Firebase setup.",
   "@signInNotConfigured": {
     "description": "Shown when Google sign-in fails because the Firebase project is not configured for this app."
+  },
+  "meetingOverlayBlockedTitle": "Switch greyed out?",
+  "meetingOverlayBlockedBody": "Android blocks this setting for apps installed outside Google Play. Open App info, tap ⋮ at the top right, choose Allow restricted settings and confirm. Then come back and turn on Display over other apps.",
+  "meetingOverlayOpenAppInfo": "Open App info",
+  "@meetingOverlayBlockedTitle": {
+    "description": "Title of the sheet shown when the overlay permission is still off after visiting its settings page"
   }
 }

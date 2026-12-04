@@ -517,5 +517,8 @@
   "mediaIntro": "Bấm Bắt đầu, cho phép ghi màn hình và âm thanh, rồi phát video hoặc podcast. Không thể thu âm cuộc gọi, và một số ứng dụng chặn việc thu âm.",
   "mediaSilent": "Không thu được âm thanh trong 10 giây. Nếu đang có nội dung phát, ứng dụng đó có thể chặn việc thu âm.",
   "meetingSpeaker": "Người {number}",
-  "signInNotConfigured": "Bản này chưa được cài đặt đăng nhập Google. Hãy thử đăng nhập bằng email, hoặc báo nhà phát triển hoàn tất cấu hình Firebase."
+  "signInNotConfigured": "Bản này chưa được cài đặt đăng nhập Google. Hãy thử đăng nhập bằng email, hoặc báo nhà phát triển hoàn tất cấu hình Firebase.",
+  "meetingOverlayBlockedTitle": "Nút bật bị mờ?",
+  "meetingOverlayBlockedBody": "Android chặn cài đặt này với ứng dụng cài ngoài Google Play. Mở Thông tin ứng dụng, chạm ⋮ ở góc trên bên phải, chọn Cho phép cài đặt bị hạn chế và xác nhận. Sau đó quay lại và bật Hiển thị trên các ứng dụng khác.",
+  "meetingOverlayOpenAppInfo": "Mở thông tin ứng dụng"
 }

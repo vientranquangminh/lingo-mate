@@ -112,11 +112,34 @@ class _MeetingPageState extends ConsumerState<MeetingPage> {
     if (!open) {
       return false;
     }
+    await _returnFrom(background.openOverlaySettings);
+    if (await background.canDrawOverlays() || !mounted) {
+      return background.canDrawOverlays();
+    }
+    final unblock = await showExplainerSheet(
+      context: context,
+      icon: AppIcons.lock,
+      title: l10n.meetingOverlayBlockedTitle,
+      body: l10n.meetingOverlayBlockedBody,
+      primary: l10n.meetingOverlayOpenAppInfo,
+      secondary: l10n.meetingOverlayInAppOnly,
+    );
+    if (!unblock) {
+      return false;
+    }
+    await _returnFrom(ref.read(systemSettingsProvider).openAppSettings);
+    if (!await background.canDrawOverlays()) {
+      await _returnFrom(background.openOverlaySettings);
+    }
+    return background.canDrawOverlays();
+  }
+
+  /// Runs [open], which leaves the app for a system screen, and completes when the user comes back.
+  Future<void> _returnFrom(Future<Object?> Function() open) async {
     final resumed = Completer<void>();
     _resumed = resumed;
-    await background.openOverlaySettings();
+    await open();
     await resumed.future;
-    return background.canDrawOverlays();
   }
 
   /// Asks for the microphone and the overlay, then starts the meeting.

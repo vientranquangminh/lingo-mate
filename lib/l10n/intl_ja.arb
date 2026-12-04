@@ -517,5 +517,8 @@
   "mediaIntro": "開始をタップし、画面と音声のキャプチャを許可してから、動画やポッドキャストを再生してください。通話はキャプチャできず、キャプチャを禁止しているアプリもあります。",
   "mediaSilent": "10 秒間音声を取得できていません。何か再生中の場合、そのアプリが音声キャプチャを禁止している可能性があります。",
   "meetingSpeaker": "話者 {number}",
-  "signInNotConfigured": "このビルドでは Google ログインがまだ設定されていません。メールでお試しいただくか、開発者に Firebase の設定完了を依頼してください。"
+  "signInNotConfigured": "このビルドでは Google ログインがまだ設定されていません。メールでお試しいただくか、開発者に Firebase の設定完了を依頼してください。",
+  "meetingOverlayBlockedTitle": "スイッチがグレー表示ですか？",
+  "meetingOverlayBlockedBody": "Google Play 以外からインストールしたアプリでは、Android がこの設定をブロックします。アプリ情報を開き、右上の ⋮ をタップして「制限付き設定を許可」を選び、確認してください。その後戻って「他のアプリの上に重ねて表示」をオンにしてください。",
+  "meetingOverlayOpenAppInfo": "アプリ情報を開く"
 }

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:firebase_core/firebase_core.dart';
@@ -32,7 +33,7 @@ class RemoteConfigService {
   static bool get _isDevFlavor =>
       FlavorConfig.instance.appFlavor == Flavor.development;
 
-  /// Applies defaults, activates the last fetched values and fetches new ones.
+  /// Applies defaults, activates the last fetched values and fetches and applies new ones in the background.
   Future<void> initialize() async {
     final remoteConfig = _remoteConfig;
     if (remoteConfig == null) {
@@ -48,10 +49,20 @@ class RemoteConfigService {
     );
     await remoteConfig.setDefaults(_defaults);
     await remoteConfig.activate();
-    remoteConfig.fetch().catchError(
-      (Object error, StackTrace stack) =>
-          _crashReporter.recordNonFatal(error, stack, reason: 'remote fetch'),
-    );
+    unawaited(refresh());
+  }
+
+  /// Fetches the latest published values and applies them at once, so a fresh install does not wait for the next launch; failures keep the current values.
+  Future<void> refresh() async {
+    final remoteConfig = _remoteConfig;
+    if (remoteConfig == null) {
+      return;
+    }
+    try {
+      await remoteConfig.fetchAndActivate();
+    } catch (error, stack) {
+      await _crashReporter.recordNonFatal(error, stack, reason: 'remote fetch');
+    }
   }
 
   /// Fires after values published in the console are activated, so kill switches apply without a restart.

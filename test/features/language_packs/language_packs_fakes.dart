@@ -132,12 +132,14 @@ List<Override> packOverrides({
   required FakeSpeechModelFiles speech,
   required FakeVoiceChecker voices,
   required FakeWifiState wifi,
+  RemoteConfigService? config,
 }) => [
   capabilityMatrixProvider.overrideWith((ref) async => bundledMatrix()),
   engineRemoteConfigProvider.overrideWithValue(
-    RemoteConfigService.withDefaults(CrashReporter.disabled(), {
-      RemoteDefaults.asrModels: jsonEncode(asrModelsJson),
-    }),
+    config ??
+        RemoteConfigService.withDefaults(CrashReporter.disabled(), {
+          RemoteDefaults.asrModels: jsonEncode(asrModelsJson),
+        }),
   ),
   translationModelsProvider.overrideWithValue(translation),
   speechModelFilesProvider.overrideWithValue(speech),
@@ -146,3 +148,16 @@ List<Override> packOverrides({
   pushedSpeechModelsProvider.overrideWith((ref) async => false),
   packsInstalledProvider.overrideWith((ref, pair) async => false),
 ];
+
+/// Remote Config whose speech models only arrive with the first fetch, like a fresh install.
+class LateRemoteConfig extends RemoteConfigService {
+  LateRemoteConfig() : super.withDefaults(CrashReporter.disabled());
+
+  bool fetched = false;
+
+  @override
+  Future<void> refresh() async => fetched = true;
+
+  @override
+  Map<String, dynamic> get asrModels => fetched ? asrModelsJson : const {};
+}

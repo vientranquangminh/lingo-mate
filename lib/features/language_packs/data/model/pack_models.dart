@@ -119,13 +119,14 @@ class LanguagePack extends Equatable {
     ComponentStatus? speech,
     double? speechProgress,
     bool? voiceMissing,
+    AsrModelSpec? Function()? speechSpec,
   }) {
     return LanguagePack(
       lang: lang,
       offlineSupported: offlineSupported,
       translation: translation ?? this.translation,
       speech: speech ?? this.speech,
-      speechSpec: speechSpec,
+      speechSpec: speechSpec == null ? this.speechSpec : speechSpec(),
       speechProgress: speechProgress ?? this.speechProgress,
       voiceMissing: voiceMissing ?? this.voiceMissing,
     );
