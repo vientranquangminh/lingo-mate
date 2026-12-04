@@ -4,7 +4,7 @@
 
 Clone the repository
 
-`git clone git@github.com:vientranquangminh/lingo-mate.git`
+`git clone git@github.com:vientranquangminh/talkuni-flutter.git`
 
 ## Prerequisite
 
