@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -81,6 +82,58 @@ void main() {
       async.flushMicrotasks();
     });
   });
+
+  test('a turn ends after a pause in the words, since Live Translate sends no turnComplete', () {
+    fakeAsync((async) {
+      final access = FakeLiveAccess()..grants.add(grant('t'));
+      final sessions = <FakeLiveSession>[];
+      final captioner = LiveCaptioner(
+        access: access,
+        openSession: (c) => FakeLiveSession(c)..let(sessions.add),
+        model: 'm',
+        target: 'vi',
+        mode: SessionMode.conversation,
+      );
+      final updates = <LiveCaptionUpdate>[];
+      captioner.events.listen((e) {
+        if (e is LiveCaptionUpdate) {
+          updates.add(e);
+        }
+      });
+      captioner.start();
+      async.flushMicrotasks();
+
+      sessions.single.emit(const LiveInputTranscript('Where is the station?'));
+      async.elapse(const Duration(milliseconds: 1000));
+      sessions.single.emit(const LiveOutputTranscript('Ga ở đâu?'));
+      async.elapse(const Duration(milliseconds: 1000));
+      expect(updates.where((u) => u.done), isEmpty);
+
+      async.elapse(const Duration(milliseconds: 600));
+      final done = updates.where((u) => u.done).single;
+      expect(done.original, 'Where is the station?');
+      expect(done.translation, 'Ga ở đâu?');
+
+      sessions.single.emit(const LiveInputTranscript('Thanks'));
+      async.flushMicrotasks();
+      expect(updates.last.turn, 1);
+      captioner.stop();
+      async.flushMicrotasks();
+    });
+  });
+
+  test(
+    'near-silent Live audio is not passed on, so it cannot hold the mic',
+    () {
+      final silent = Uint8List(480);
+      final loud = Uint8List(480)
+        ..[100] = 0x10
+        ..[101] = 0x27;
+
+      expect(LiveCaptioner.isAudible(silent), isFalse);
+      expect(LiveCaptioner.isAudible(loud), isTrue);
+    },
+  );
 
   test('a refused grant reports why (AC-14.2)', () async {
     final access = FakeLiveAccess()
