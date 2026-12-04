@@ -13,9 +13,9 @@ KEY = os.environ["GEMINI_API_KEY"]
 URL = f"wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key={KEY}"
 
 
-def speech():
-    """Returns 16 kHz mono PCM16 of an English sentence followed by silence."""
-    subprocess.run(["espeak-ng", "-v", "en-us", "-w", "/tmp/s.wav", "Good morning. Where is the nearest train station? I would like to buy a ticket to the city centre."], check=True)
+def speech(voice="en-us", text="Good morning. Where is the nearest train station? I would like to buy a ticket to the city centre."):
+    """Returns 16 kHz mono PCM16 of a sentence followed by silence."""
+    subprocess.run(["espeak-ng", "-v", voice, "-w", "/tmp/s.wav", text], check=True)
     with wave.open("/tmp/s.wav") as w:
         rate = w.getframerate()
         src = array.array("h", w.readframes(w.getnframes()))
@@ -23,7 +23,7 @@ def speech():
     return out.tobytes() + bytes(16000 * 2 * 3)
 
 
-async def run(model, target, echo):
+async def run(model, target, echo, voice="en-us", text=None):
     """Streams the speech in 100 ms chunks and prints what comes back."""
     setup = {
         "model": f"models/{model}",
@@ -31,7 +31,7 @@ async def run(model, target, echo):
         "inputAudioTranscription": {},
         "outputAudioTranscription": {},
     }
-    pcm = speech()
+    pcm = speech(voice, text) if text else speech(voice)
     async with websockets.connect(URL, max_size=None) as ws:
         await ws.send(json.dumps({"setup": setup}))
         print(model, target, "setup:", (await ws.recv())[:60])
@@ -65,8 +65,13 @@ async def run(model, target, echo):
 
 async def main():
     """Runs the checks."""
-    await run("gemini-3.5-live-translate-preview", "vi", False)
-    await run("gemini-3.5-live-translate-preview", "ja", False)
+    m = "gemini-3.5-live-translate-preview"
+    print("== English speech, two-way sessions ==")
+    await asyncio.gather(run(m, "vi", False), run(m, "en", False))
+    print("== English speech, target en-US ==")
+    await run(m, "en-US", False)
+    print("== English speech, target vi-VN ==")
+    await run(m, "vi-VN", False)
 
 
 asyncio.run(main())
